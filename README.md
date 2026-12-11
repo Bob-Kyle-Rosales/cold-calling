@@ -2,21 +2,58 @@
 
 Creator Finder is a local web app for researching YouTube, TikTok, and Instagram creators by topic and preparing individual outreach messages.
 
-## Run with Docker
+## Quick start
 
-Copy `.env.example` to `.env` and add a [YouTube Data API key](https://developers.google.com/youtube/registering_an_application) and an [Apify API token](https://console.apify.com/settings/integrations) for Instagram. You can start without keys and use manual entry.
+You need Git and a running Docker installation with Compose. Docker Desktop includes Compose on Windows and macOS. The commands below use PowerShell on Windows. On macOS or Linux, use `cp .env.example .env` in place of `Copy-Item`. [Install Docker Compose](https://docs.docker.com/compose/install/).
 
-To enable spreadsheet deduplication, set `OUTREACH_SHEET_ID` to the spreadsheet ID and `OUTREACH_SHEET_GID` to the tab ID from its URL. The tab must be readable without signing in and have the columns **Name / Username**, **Social Links**, and **Email** in A–C. Keep these settings in your local `.env`.
+1. Clone the repository and create your local settings file.
 
-On this PC, the project image is already built. To start it or reload credentials after editing `.env`:
+   ```powershell
+   git clone https://github.com/Bob-Kyle-Rosales/cold-calling.git
+   cd cold-calling
+   Copy-Item .env.example .env
+   ```
 
-```powershell
-docker compose -p creator-finder up -d --no-build --pull never
-```
+2. Leave the credentials blank to start with manual post entry and profile imports. For automatic YouTube and Instagram discovery, fill in the corresponding settings in [Optional integrations](#optional-integrations). Keep credentials in `.env`, which Git ignores.
 
-Open [Creator Finder](http://localhost:8080). Change `CREATOR_PORT` in `.env` if 8080 is in use. Click **Health check** to check credentials and see errors from the last search. Docker uses `/healthz` to check that the web server is responding independently of provider availability.
+3. Build and start the app.
 
-For a fresh build, the Dockerfile defaults to the official `python:3.13-slim-bookworm` base. After the base image is available locally, run `docker compose -p creator-finder up -d --build`. Set `CREATOR_BASE_IMAGE` to use another locally available Linux image with Python 3.10 or newer. The initial build on this PC reused its existing Microsoft Playwright Python base. Creator Finder itself has no third-party Python or JavaScript dependencies.
+   ```powershell
+   docker compose -p creator-finder up -d --build
+   docker compose -p creator-finder ps
+   ```
+
+   The first build uses the official `python:3.13-slim-bookworm` image. If you already have a compatible local Linux Python image, you can set `CREATOR_BASE_IMAGE` in `.env` to use it.
+
+4. Open [Creator Finder](http://localhost:8080). If port 8080 is in use, set `CREATOR_PORT=8081` in `.env`, rerun the start command, and open [Creator Finder on port 8081](http://localhost:8081).
+5. Select a campaign. Use **Add post** to save a creator and a matching post, **Import profiles** to add profile URLs, or **Search topics** to run automatic discovery once a provider is configured.
+
+## Optional integrations
+
+| Feature | Settings in `.env` | Setup |
+| --- | --- | --- |
+| YouTube discovery and public email lookup | `YOUTUBE_API_KEY` | Enable YouTube Data API v3 in Google Cloud, create an API key, and paste it into `.env`. [YouTube API setup](https://developers.google.com/youtube/registering_an_application). |
+| Instagram discovery and public profile lookup | `APIFY_TOKEN` | Create a personal API token in Apify Console under **Settings → API & Integrations**. Search and lookup use your Apify account’s usage allowance. [Apify API tokens](https://docs.apify.com/account/api-tokens). |
+| Spreadsheet deduplication | `OUTREACH_SHEET_ID`, `OUTREACH_SHEET_GID` | Copy the spreadsheet ID from the URL after `/d/` and the tab ID from `gid=`. The tab must be readable without signing in, with **Name / Username**, **Social Links**, and **Email** as the headers in columns A–C. |
+| Prefilled Gmail drafts and direct sending | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_SENDER`, optional `GMAIL_REDIRECT_URI` | Follow [Connect Gmail](#connect-gmail). The draft preview and copy-to-Gmail flow are available immediately. |
+
+TikTok discovery opens the topic in TikTok for manual review. You can add a matching post or import a profile URL from there.
+
+After editing `.env`, apply the settings with `docker compose -p creator-finder up -d --no-build`. Use **Health check** in Creator Finder to inspect provider configuration and errors from the latest search.
+
+### Connect Gmail
+
+1. Enable the Gmail API in Google Cloud. Configure the OAuth consent screen and create an OAuth client of type **Web application**. If the project is in testing mode, add the sender as a test user.
+2. Register the exact redirect URL shown under **Gmail settings** in Creator Finder. With the default port, it is `http://localhost:8080/api/gmail/callback`. With port 8081, it is `http://localhost:8081/api/gmail/callback`. Set `GMAIL_REDIRECT_URI` if you use a different registered localhost URL.
+3. In `.env`, set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, and `GMAIL_SENDER` to the OAuth credentials and the address you want to use for outreach. Apply the settings, then select **Gmail settings → Connect Gmail** and sign in as that sender. The app requests Gmail send and signature settings access.
+4. For **Open draft in Gmail**, enable the Gmail MCP API for the same Google Cloud project, grant the `https://www.googleapis.com/auth/gmail.drafts.create` scope, and reconnect Gmail. To include your signature in prefilled drafts, set the sender as Gmail’s default **Send mail as** address and select its signature for new messages. [Gmail MCP setup](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server).
+5. To verify direct sending, open a creator’s draft and choose **Preview & send with Gmail → Send a test to my own inbox**. Review the test email before sending outreach.
+
+## Update or troubleshoot
+
+Run `git pull --ff-only` followed by `docker compose -p creator-finder up -d --build` to apply a repository update. Use `docker compose -p creator-finder logs --tail 100 app` to inspect startup errors, or open [the local health endpoint](http://localhost:8080/healthz) to check whether the app is responding. Use the configured port if you changed it.
+
+Stop the app with `docker compose -p creator-finder stop`. Compose stores campaign data in the named `outreach-data` volume, so use the same `-p creator-finder` project name when restarting or updating.
 
 ## Search and outreach
 
@@ -34,7 +71,7 @@ For a fresh build, the Dockerfile defaults to the official `python:3.13-slim-boo
 - Use **Move** on an imported profile to transfer it to another campaign. Existing sent marks stay with the campaign where they were recorded.
 - The active campaign supplies the draft template. Choose the game when several matches are available, or enter it for a profile without matching content. Switching campaigns inside a draft applies to that draft and its **Mark sent** action.
 - **Hide creators already in the spreadsheet** compares profile and post links, corroborated usernames, and exact business emails from the original result against the linked Medal outreach tab. Creator Finder refreshes the sheet for each **Search**, **Load more**, TikTok search link, and manual add or import. Editing an existing creator’s email updates their outreach address without changing their sheet match. TikTok’s own search page shows its regular results, and Creator Finder filters the posts you bring into the app. The checkbox remembers your choice.
-- The Gmail icon opens the draft preview. **Personal note** is prefilled with a reference to a matching post when a usable title is available. You can edit or clear it. The note appears after the greeting and is included in copied, prefilled, and directly sent email. With Gmail draft access, choose **Open draft in Gmail** to open the editable draft with your default signature. Review and send in Gmail, then record the email through the row's **Actions** menu. **Copy message & open Gmail** fills the recipient and subject. Find the logo under **Campaigns → Gmail → Medal logo in Gmail**.
+- The Gmail icon opens the draft preview. **Personal note** references a descriptive post title when available. For generic titles, it uses the selected game and introduces the short video idea. You can edit or clear the note. It appears after the greeting in copied, prefilled, and directly sent email. With Gmail draft access, choose **Open draft in Gmail** to open the editable draft with your default signature. Review and send in Gmail, then record the email through the row's **Actions** menu. **Copy message & open Gmail** fills the recipient and subject. Find the logo under **Campaigns → Gmail → Medal logo in Gmail**.
 - **Preview & send with Gmail** can send the saved campaign template together with the signature for the configured Gmail address. Review the sender, recipient, subject, and body before clicking **Send email**. A confirmed send marks the email sent for the draft’s campaign. **Send a test to my own inbox** skips outreach tracking.
 - The TikTok draft button copies the message and opens the same profile as the creator name. Click **Message** on TikTok and paste the draft. The Instagram draft button copies the message and opens the chat when a chat link is available.
 - After sending an email or DM, click **Mark sent** and check the channel. The app records the date for that campaign. Use **Contacted** to view current campaign marks and **Earlier outreach** to view marks saved before campaign tracking. The **Uncontacted** results filter excludes creators with sent marks in any campaign or earlier outreach. Uncheck a channel to correct a campaign mark.
@@ -45,22 +82,21 @@ For a fresh build, the Dockerfile defaults to the official `python:3.13-slim-boo
 
 Campaigns, outreach marks, joined creators, and Contact later entries are stored in SQLite. Docker keeps the database in the named `outreach-data` volume across container recreations. Local Python runs use `.data/outreach.sqlite3` by default.
 
-## Apify fallback
+## Saved data
 
 The main list restores the latest search and its topics from SQLite when you reload the page or restart Docker. Restoration does not call the search providers. If the database is empty, opening the app in a browser that already has older results imports its newest search into the shared database. **Saved results** shows earlier results from this browser with the date they were retrieved. **Add post manually** accepts a post link, creator profile, and topic. It also accepts an optional business email and the TikTok **Message** link copied from a creator profile. YouTube searches remain independent of Apify. The search database uses the same persistent Docker volume as outreach marks. The browser keeps its older archive, manually added posts, and templates in local storage.
 
 ## Local development
 
-### Connect Gmail for prefilled drafts and direct sending
-
-1. Enable the Gmail API in a Google Cloud project. Create an OAuth **Web application** client and register the exact redirect URL displayed under **Gmail settings**. With the app on port 8081, use `http://localhost:8081/api/gmail/callback`.
-2. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, and `GMAIL_SENDER` in your local `.env`. Use your Medal Gmail address as the sender. Set `GMAIL_REDIRECT_URI` if you registered a different supported localhost URL. Recreate the app container with your usual Compose project settings.
-3. Open Creator Finder at the same localhost address, then choose **Gmail settings → Connect Gmail** and sign in with your Medal account. The app uses Gmail send access and Gmail settings access for the signature. If the OAuth project is in testing mode, allow the Medal account as a test user. Your Google Workspace administrator may need to allow the app.
-4. Open a creator’s email draft, choose **Preview & send with Gmail**, enable **Send a test to my own inbox**, and click **Send test email**. Check the signature and logo before sending outreach.
-5. Prefilled drafts use the [Gmail MCP server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server). Enable it for the Google Cloud project and authorize the `https://www.googleapis.com/auth/gmail.drafts.create` scope. Reconnect an existing Gmail connection to grant draft access. Set the configured sender as the default **Send mail as** address and select its signature for new mail.
+Run the app directly with Python 3.10 or newer. It uses Python’s standard library and serves the frontend files directly. When running outside Compose, set any integration variables in your shell before starting the app. The default address is [http://127.0.0.1:8080](http://127.0.0.1:8080), and the local database lives under `.data/`.
 
 ```powershell
 python app.py
+```
+
+Run the Python tests and, with Node.js installed, check the frontend syntax in a separate terminal.
+
+```powershell
 python -m unittest discover -s tests
 node --check public/app.js
 ```
