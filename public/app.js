@@ -153,6 +153,19 @@ function displayPostTitle(title = "") {
   });
 }
 
+function genericPostLabel(title, topics) {
+  const wording = title.toLowerCase().replace(/\s+/g, " ").trim();
+  if (wording === "view archived post") return "View archived post";
+  if (/^(?:view matching content|view post|untitled(?: video)?|profile link)?$/.test(wording)) {
+    return "View post";
+  }
+  const subject = wording.replace(/^archived /, "").replace(/ contents?$/, "");
+  if (subject === "game" || topics.some(topic => topic.toLowerCase() === subject)) {
+    return wording.startsWith("archived ") ? "View archived post" : "View post";
+  }
+  return "";
+}
+
 function importProfileKey(link) {
   const instagram = secureUrl(link, hosts.Instagram);
   if (instagram) return "Instagram:" + instagram.pathname.toLowerCase().replace(/\/$/, "");
@@ -442,6 +455,44 @@ function audioLabel(match) {
   return "Audio language unknown";
 }
 
+function matchingContent(creator, matches) {
+  const posts = el("div", "", "posts");
+  const commonTopics = matches[0]?.topics.filter(topic => matches.every(match => match.topics.includes(topic))) || [];
+  const topics = new Set(commonTopics);
+  if (creator.profileTopic && !matches.some(match => match.topics.includes(creator.profileTopic))) {
+    topics.add(creator.profileTopic);
+  }
+  if (topics.size) {
+    const labels = el("div", "", "match-topics");
+    for (const topic of topics) labels.append(el("span", topic, "match-topic"));
+    posts.append(labels);
+  } else if (!matches.length && creator.emailLookup) {
+    posts.append(el("p", "Imported profile", "muted"));
+  } else if (!matches.length && outreachView === "contacted") {
+    posts.append(el("p", "Matching content unavailable", "muted"));
+  }
+
+  for (const match of matches) {
+    const post = el("div", "", "post");
+    const title = displayPostTitle(match.title).trim();
+    const genericLabel = genericPostLabel(title, match.topics);
+    const link = external(genericLabel || title, match.url);
+    if (genericLabel) link.setAttribute("aria-label", genericLabel + " for " + match.topics.join(", "));
+    const arrow = el("span", "↗", "post-link-arrow");
+    arrow.setAttribute("aria-hidden", "true");
+    link.append(arrow);
+    post.append(link);
+
+    const note = match.topics.filter(topic => !topics.has(topic));
+    if (creator.platform === "YouTube") note.push(audioLabel(match));
+    if (match.savedAt) note.push("Saved " + prettyDate(match.savedAt));
+    if (match.manual) note.push("Added manually");
+    if (note.length) post.append(el("p", note.join(" · "), "muted"));
+    posts.append(post);
+  }
+  return posts;
+}
+
 function resultRow(creator, matches) {
   const id = accountKey(creator);
   const ignored = ignoredByCreator.has(id);
@@ -502,19 +553,7 @@ function resultRow(creator, matches) {
   emailButton.setAttribute("aria-label", emailButton.textContent + " for " + creator.name);
   emailButton.addEventListener("click", () => openCreatorEmail(creator));
   contact.append(emailButton);
-  const posts = el("div", "", "posts");
-  if (creator.profileTopic) posts.append(el("p", "Imported topic · " + creator.profileTopic, "muted"));
-  else if (!matches.length && creator.emailLookup) posts.append(el("p", "Imported profile", "muted"));
-  else if (!matches.length && outreachView === "contacted") posts.append(el("p", "Matching content unavailable", "muted"));
-  for (const match of matches) {
-    const post = el("div", "", "post");
-    const note = [...match.topics];
-    if (creator.platform === "YouTube") note.push(audioLabel(match));
-    if (match.savedAt) note.push("Saved " + prettyDate(match.savedAt));
-    if (match.manual) note.push("Added manually");
-    post.append(external(displayPostTitle(match.title), match.url), el("p", note.join(" · "), "muted"));
-    posts.append(post);
-  }
+  const posts = matchingContent(creator, matches);
   const outreach = el("div", "", "outreach");
   const actions = el("select", "", "row-actions");
   actions.setAttribute("aria-label", "Actions for " + creator.name);
@@ -1551,11 +1590,13 @@ function addPersonalNote(body, note) {
   return body.slice(0, afterGreeting) + "\n\n" + note + body.slice(afterGreeting);
 }
 
-function matchingPostNote(match) {
-  const title = displayPostTitle(match?.title).replace(/https?:\/\/\S+|(?:^|\s)#[\p{L}\p{N}_]+|\*/gu, " ")
+function matchingPostNote(match, game = "") {
+  if (!match) return "";
+  const title = displayPostTitle(match.title).replace(/https?:\/\/\S+|(?:^|\s)#[\p{L}\p{N}_]+|\*/gu, " ")
     .replace(/[\s\u200B-\u200F\u202A-\u202E]+/g, " ").trim();
-  if (!title || !/\p{L}/u.test(title) ||
-      /^(?:view matching content|view post|untitled(?: video)?|profile link)$/i.test(title)) return "";
+  if (!/\p{L}/u.test(title) || genericPostLabel(title, match.topics)) {
+    return game ? `I came across your ${game} contents and thought you might have a fun take on a short video idea we’re working on.` : "";
+  }
   const excerpt = title.length > 130 ? title.slice(0, 127).trimEnd() + "…" : title;
   return `I came across your post “${excerpt}” while looking for creators to invite.`;
 }
@@ -1576,10 +1617,13 @@ function updateDraft() {
   const eligiblePosts = email ? matches.filter(item => !game ||
     item.topics.some(topic => topic.toLowerCase() === game.toLowerCase())) : [];
   const match = eligiblePosts.find(item => matchingPostNote(item)) || eligiblePosts[0];
-  if (email && !draft.personalNoteEdited) draftPersonalNote.value = matchingPostNote(match);
+  if (email && !draft.personalNoteEdited) draftPersonalNote.value = matchingPostNote(match, game);
   const body = email ? addPersonalNote(rendered.trim(), draftPersonalNote.value.trim()) : rendered;
   reference.replaceChildren();
-  if (match) reference.append("Matching post · ", external(displayPostTitle(match.title), match.url));
+  if (match) {
+    const title = displayPostTitle(match.title).trim();
+    reference.append("Matching post · ", external(genericPostLabel(title, match.topics) || title, match.url));
+  }
   reference.hidden = !match;
   draftTopicInput.placeholder = campaign.games[0] || "e.g. Fortnite";
   $("#draft-topic-input-field").hidden = Boolean(draftTopic.options.length) || !usesTopic;
