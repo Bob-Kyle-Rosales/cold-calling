@@ -1,0 +1,24 @@
+[
+  {
+    "id": "status-ai",
+    "name": "Status AI",
+    "games": [],
+    "templates": {
+      "dm": "Hi! Charly here from the Creator Team at Medal! Love your {{content}} videos!! We have an ongoing paid campaign and I think your content would be a great fit! If you're interested, add me on Discord (charly_vibar) and I'll send over the details!",
+      "subject": "{{creator}} x Status | Paid Creator Program",
+      "email": "Hi {{creator}}! I'm Charlyyy from the Creator Team at Medal! 👋\n\nLove your {{content}} videos on {{platform}}! I think you'd be a great fit for our paid campaign with **Status**, a social media simulator where you can interact with characters from worlds inspired by your favorite games.\n\nFor this campaign, you'd create a short, scripted video exploring something you've always wanted to try in {{content}} and show how it plays out in Status!\n\nThrough **ClipBox**, you can:\n- Earn money for every 1,000 eligible views.\n- Post the same video on TikTok, Instagram, and YouTube Shorts and earn across all three platforms.\n- Get paid every 7 days when you have an available balance.\n\nInterested? I'd be happy to send over the full campaign details, compensation rates, and content requirements! :-)\n\nP.S. If Discord is easier, feel free to add me @charly_vibar."
+    }
+  },
+  {
+    "id": "droid-tycoon",
+    "name": "Droid Tycoon",
+    "games": [
+      "Fortnite"
+    ],
+    "templates": {
+      "dm": "Hi! Charly here from the Creator Team at Medal! Love your {{game}} videos! We're running a creator campaign for Droid Tycoon, a Star Wars x Fortnite map, and I think your content would be a great fit! If you're interested, add me on Discord (charly_vibar) and I'll send over the details!",
+      "subject": "{{creator}} x Droid Tycoon | Fortnite Creator Campaign",
+      "email": "Hi {{creator}}! I'm Charlyyy from the Creator Team at Medal! 👋\n\nLove your {{game}} videos on {{platform}}! I think you'd be a great fit for our paid campaign with **Droid Tycoon**, a Star Wars x Fortnite map where you build a droid factory, craft and trade droids, and send ships on missions.\n\nFor this campaign, you'd create a short, scripted video showing your audience how to join Droid Tycoon in Fortnite, then explore what it's like to turn a small desert outpost into a droid factory.\n\nThrough **ClipBox**, you can:\n- Earn money for every 1,000 eligible views.\n- Post the same video on TikTok, Instagram, and YouTube Shorts and earn across all three platforms.\n- Get paid every 7 days when you have an available balance.\n\nInterested? I'd be happy to send over the full campaign details, compensation rates, and content requirements! :-)\n\nP.S. If Discord is easier, feel free to add me @charly_vibar."
+    }
+  }
+]

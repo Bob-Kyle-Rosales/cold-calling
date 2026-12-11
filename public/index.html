@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Creator Finder</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="cluster">
+        <button id="toggle-sidebar" type="button" aria-controls="workspace-sidebar" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar"><span class="sidebar-icon" aria-hidden="true"></span></button>
+        <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">⌕</span> Creator Finder</a>
+      </div>
+      <label class="inline-label" for="active-campaign">Campaign <select id="active-campaign" disabled></select></label>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside id="workspace-sidebar" class="workspace-sidebar">
+      <nav aria-label="Creator Finder">
+        <div class="nav-group" aria-labelledby="workspace-nav-label">
+          <p id="workspace-nav-label" class="nav-label">Workspace</p>
+          <button type="button" data-outreach-view="" aria-pressed="true">Results</button>
+          <button type="button" data-outreach-view="contacted" aria-pressed="false">Contacted <span id="sidebar-contacted-count" class="nav-count"></span></button>
+          <button type="button" data-outreach-view="joined" aria-pressed="false">Joined <span id="sidebar-joined-count" class="nav-count"></span></button>
+          <button type="button" data-outreach-view="later" aria-pressed="false">Contact later</button>
+        </div>
+        <div class="nav-group" aria-labelledby="history-nav-label">
+          <p id="history-nav-label" class="nav-label">Search history</p>
+          <button id="show-saved" type="button" aria-pressed="false">Saved results</button>
+          <button type="button" data-outreach-view="earlier-results" aria-pressed="false">Earlier results</button>
+        </div>
+        <div class="nav-group" aria-labelledby="settings-nav-label">
+          <p id="settings-nav-label" class="nav-label">Settings</p>
+          <button id="open-templates" type="button">Campaigns</button>
+          <button id="open-gmail-settings" type="button">Gmail settings</button>
+          <button id="open-health" type="button">Health check</button>
+        </div>
+      </nav>
+    </aside>
+    <main class="workspace-main">
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-heading">
+        <div>
+          <p id="workspace-context" class="muted">Discovery</p>
+          <h1 id="results-title">Creator results</h1>
+        </div>
+        <div class="cluster" id="discovery-actions">
+          <button id="open-manual" type="button">Add post</button>
+          <button id="open-profile-import" type="button">Import profiles</button>
+        </div>
+      </div>
+      <div id="discovery-search">
+      <form id="search-form">
+        <div class="search-line">
+          <input id="query" name="query" maxlength="500" placeholder="Search up to five topics" aria-label="Search topics" aria-describedby="search-help" required>
+          <button class="primary" id="search-button" type="submit" disabled>Search topics</button>
+        </div>
+        <p class="muted" id="search-help">Search YouTube and Instagram. Separate up to five topics with commas.</p>
+      </form>
+      <div id="tiktok-browser-search" class="cluster" hidden>
+        <span class="muted">Search on TikTok</span>
+        <div id="tiktok-topics" class="cluster"></div>
+      </div>
+      </div>
+      <div id="search-issues" class="issues" hidden></div>
+      <p id="row-status" class="muted" role="status" hidden></p>
+      <p id="outreach-error" class="error" role="status" hidden></p>
+      <section id="joined-panel" aria-label="Joined creators" hidden>
+        <div class="creator-search">
+          <label for="joined-search">Search joined creators</label>
+          <input type="search" id="joined-search" placeholder="Creator name or @handle" aria-controls="joined-rows">
+        </div>
+        <div id="joined-result-status-slot"></div>
+        <p id="joined-empty" class="empty">No creators marked as joined yet.</p>
+        <div class="result-table" id="joined-table-shell" hidden>
+          <table id="joined-table">
+            <thead><tr><th scope="col">Creator</th><th scope="col">Campaign</th><th scope="col">Marked joined</th><th scope="col">Action</th></tr></thead>
+            <tbody id="joined-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <div id="discovery-panel">
+      <div id="creator-lookup-field" class="creator-search" hidden>
+        <label for="creator-lookup">Find creator by name</label>
+        <input type="search" id="creator-lookup" placeholder="Search by name or @handle" aria-controls="rows" aria-describedby="creator-lookup-help">
+        <p id="creator-lookup-help" class="muted">Search contacted creators across all campaigns and earlier outreach.</p>
+      </div>
+      <div class="filters" id="discovery-filters">
+        <div class="cluster platforms" aria-label="Filter by platform">
+          <button type="button" data-platform="" aria-pressed="true">All platforms</button>
+          <button type="button" data-platform="YouTube" aria-pressed="false"><span class="dot youtube"></span>YouTube</button>
+          <button type="button" data-platform="TikTok" aria-pressed="false"><span class="dot tiktok"></span>TikTok</button>
+          <button type="button" data-platform="Instagram" aria-pressed="false"><span class="dot instagram"></span>Instagram</button>
+        </div>
+        <div class="cluster filter-controls">
+          <label class="inline-label" for="topic-filter">Topic <select id="topic-filter"><option value="">All topics</option></select></label>
+          <button type="button" id="open-filters" aria-controls="advanced-filters" aria-expanded="false">Filters</button>
+          <div class="cluster advanced-filters" id="advanced-filters" hidden>
+          <label class="inline-label"><input id="email-filter" type="checkbox"> Has business email</label>
+          <label class="inline-label"><input id="english-audio-filter" type="checkbox"> English audio (YouTube)</label>
+          <label class="inline-label" id="sheet-dedupe-field">
+            <input id="sheet-dedupe" type="checkbox" checked> Hide creators already in the spreadsheet
+          </label>
+          <label class="inline-label" for="outreach-filter" id="outreach-filter-label">Outreach
+            <select id="outreach-filter" disabled>
+              <option value="">Any status</option>
+              <option value="uncontacted">Uncontacted</option>
+              <option value="ignored">Ignored</option>
+              <option value="off-topic">Off-topic</option>
+            </select>
+          </label>
+          </div>
+        </div>
+      </div>
+      <p id="campaign-error" class="error" role="status" hidden></p>
+      <label class="inline-label" id="contacted-scope-field" hidden>Show outreach
+        <select id="contacted-scope">
+          <option value="campaign">Current campaign</option>
+          <option value="earlier">Earlier outreach</option>
+        </select>
+      </label>
+      <div class="cluster" id="campaign-roster" hidden>
+        <p class="muted" id="campaign-roster-status" role="status"></p>
+        <a id="open-outreach-sheet" target="_blank" rel="noopener noreferrer" hidden>Open outreach sheet</a>
+        <button id="refresh-campaign-roster" type="button">Refresh sheet</button>
+      </div>
+      <p id="profile-import-status" class="muted" role="status" hidden></p>
+      <div id="result-status-slot"><p class="muted" id="result-status" aria-live="polite"></p></div>
+      <div id="empty" class="empty">Search for a topic, import profile links, or add a post to get started.</div>
+      <div class="result-table" id="result-table" hidden>
+        <div class="columns" aria-hidden="true"><span>Creator</span><span>Business email</span><span>Matching content</span><span>Actions</span></div>
+        <div id="rows"></div>
+      </div>
+      <nav id="result-pages" class="cluster" aria-label="Creator result pages" hidden>
+        <button id="previous-page" type="button">Previous</button>
+        <span id="result-page-status" class="muted" aria-live="polite"></span>
+        <button id="next-page" type="button">Next</button>
+      </nav>
+      <div id="provider-more" class="cluster" hidden>
+        <label id="more-topic-label" class="inline-label" for="more-topic">Topic
+          <select id="more-topic"></select>
+        </label>
+        <button id="youtube-more-button" type="button">Load more from YouTube</button>
+        <a id="tiktok-more-link" class="button" target="_blank" rel="noopener noreferrer">Load more from TikTok</a>
+        <button id="instagram-more-button" type="button">Load more from Instagram</button>
+        <p id="more-status" class="muted" role="status"></p>
+      </div>
+      </div>
+    </section>
+    </main>
+  </div>
+
+  <dialog id="creator-email-dialog" aria-labelledby="creator-email-title">
+    <header class="dialog-title"><h2 id="creator-email-title">Add email</h2><button type="button" data-close>Close</button></header>
+    <p id="creator-email-name"></p>
+    <form id="creator-email-form" class="fields">
+      <label for="creator-email-input">Business email</label>
+      <input id="creator-email-input" name="email" type="email" maxlength="254" required autofocus>
+      <p id="creator-email-error" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">Save email</button>
+    </form>
+  </dialog>
+
+  <dialog id="mark-dialog" aria-labelledby="mark-title">
+    <header class="dialog-title"><h2 id="mark-title">Mark outreach</h2><button type="button" data-close>Close</button></header>
+    <p id="mark-creator"></p>
+    <fieldset id="mark-fields" class="mark-fields">
+      <legend>Contact status</legend>
+      <label class="mark-option"><input id="mark-email" type="checkbox"> Email sent <span id="mark-email-date" class="muted"></span></label>
+      <label class="mark-option" id="mark-dm-option"><input id="mark-dm" type="checkbox"> DM sent <span id="mark-dm-date" class="muted"></span></label>
+    </fieldset>
+    <p id="mark-status" class="muted" role="status"></p>
+  </dialog>
+
+  <dialog id="health-dialog" aria-labelledby="health-title">
+    <header class="dialog-title"><h2 id="health-title">Health check</h2><button type="button" data-close>Close</button></header>
+    <p class="muted">Checks credentials without starting a search or an Apify run.</p>
+    <div id="health-results" aria-live="polite"></div>
+    <button id="refresh-health" type="button">Check again</button>
+  </dialog>
+
+  <dialog id="templates-dialog" aria-labelledby="templates-title">
+    <header class="dialog-title"><h2 id="templates-title">Campaigns</h2><button type="button" data-close>Close</button></header>
+    <div class="cluster">
+      <label class="inline-label" for="template-campaign">Edit campaign <select id="template-campaign"></select></label>
+      <button id="new-campaign" type="button">New campaign</button>
+    </div>
+    <p id="campaign-editor-status" class="muted" role="status"></p>
+    <form id="campaign-form" class="fields">
+    <label for="campaign-name">Campaign name</label>
+    <input id="campaign-name" maxlength="100" required>
+    <label for="campaign-games">Default games <span class="muted">optional</span></label>
+    <input id="campaign-games" maxlength="508" placeholder="Fortnite, Minecraft" aria-describedby="campaign-games-help">
+    <p id="campaign-games-help" class="muted">Separate up to five games with commas.</p>
+    <p class="muted">Use {{creator}}, {{game}}, {{campaign}}, and {{platform}} to personalize drafts.</p>
+    <div class="cluster tabs" aria-label="Template type">
+      <button type="button" data-template="dm" aria-pressed="true">TikTok &amp; Instagram DM</button>
+      <button type="button" data-template="email" aria-pressed="false">Gmail</button>
+    </div>
+    <div data-editor="dm" class="fields">
+      <label for="dm-template">Direct message</label>
+      <textarea id="dm-template" rows="7" maxlength="4000"></textarea>
+    </div>
+    <div data-editor="email" class="fields" hidden>
+      <label for="email-subject">Email subject</label>
+      <input id="email-subject" maxlength="180">
+      <label for="email-template">Email body</label>
+      <textarea id="email-template" rows="14" maxlength="6000"></textarea>
+      <p class="muted">Use **bold** for emphasis and start a line with - for a bullet. Keep your signature in Gmail.</p>
+      <details class="gmail-signature">
+        <summary>Medal logo in Gmail</summary>
+        <p class="muted">Add the logo and your contact details to your Gmail signature.</p>
+        <div class="cluster">
+          <a class="button" href="/medal-logo.png" download="medal-logo.png">Download Medal logo</a>
+          <a class="button" href="https://mail.google.com/mail/#settings/general" target="_blank" rel="noopener noreferrer">Gmail signature settings</a>
+        </div>
+      </details>
+    </div>
+    <button id="save-campaign" class="primary" type="submit">Save campaign</button>
+    </form>
+  </dialog>
+
+  <dialog id="draft-dialog" aria-labelledby="draft-title">
+    <header class="dialog-title"><h2 id="draft-title"></h2><button type="button" data-close>Close</button></header>
+    <p id="recipient"></p>
+    <label class="inline-label" for="draft-campaign">Campaign <select id="draft-campaign"></select></label>
+    <div id="draft-topic-field" hidden><label for="draft-topic">Game</label> <select id="draft-topic"></select></div>
+    <div id="draft-topic-input-field" hidden>
+      <label for="draft-topic-input">Game</label>
+      <input id="draft-topic-input" maxlength="100">
+    </div>
+    <div id="draft-personal-note-field" class="fields" hidden>
+      <label for="draft-personal-note">Personal note (optional)</label>
+      <input id="draft-personal-note" type="text" maxlength="300" placeholder="Add a detail or leave blank">
+      <p id="draft-matching-post" class="muted" hidden></p>
+    </div>
+    <p id="draft-subject" hidden></p>
+    <div id="draft-body"></div>
+    <p class="muted" id="draft-hint"></p>
+    <div class="cluster">
+      <button class="primary" id="open-filled-draft" type="button" hidden>Open draft in Gmail</button>
+      <a class="button" id="open-destination" target="_blank" rel="noopener noreferrer"></a>
+      <button id="copy-draft" type="button">Copy message</button>
+      <button id="preview-gmail" type="button" hidden>Preview &amp; send with Gmail</button>
+      <button id="mark-draft" type="button">Mark sent</button>
+    </div>
+    <p class="muted" id="copy-status" role="status"></p>
+    <p class="muted" id="gmail-draft-status" role="status"></p>
+  </dialog>
+
+  <dialog id="gmail-settings-dialog" aria-labelledby="gmail-settings-title">
+    <header class="dialog-title"><h2 id="gmail-settings-title">Gmail settings</h2><button type="button" data-close>Close</button></header>
+    <div class="fields">
+      <p id="gmail-connection-status" role="status"></p>
+      <p id="gmail-setup" class="muted" hidden>Add GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, and GMAIL_SENDER to the app’s Docker environment.</p>
+      <p id="gmail-redirect" class="muted"></p>
+      <button id="connect-gmail" type="button" class="primary" hidden>Connect Gmail</button>
+    </div>
+  </dialog>
+
+  <dialog id="gmail-send-dialog" aria-labelledby="gmail-send-title">
+    <header class="dialog-title"><h2 id="gmail-send-title">Review Gmail message</h2><button type="button" data-close>Close</button></header>
+    <div class="fields">
+      <label class="inline-label"><input id="gmail-send-test" type="checkbox"> Send a test to my own inbox</label>
+      <p id="gmail-send-meta" hidden></p>
+      <iframe id="gmail-send-body" title="Email and signature preview" sandbox hidden></iframe>
+      <p class="muted">Send a test to check how the signature and logo look in Gmail.</p>
+      <p id="gmail-send-status" role="status"></p>
+      <button id="confirm-gmail-send" type="button" class="primary" disabled>Send email</button>
+    </div>
+  </dialog>
+
+  <dialog id="manual-dialog" aria-labelledby="manual-title">
+    <header class="dialog-title"><h2 id="manual-title">Add post manually</h2><button type="button" data-close>Close</button></header>
+    <form id="manual-form" class="fields">
+      <label for="manual-post">Post link</label>
+      <input id="manual-post" name="post" type="url" required maxlength="1500">
+      <label for="manual-topic">Topic</label>
+      <input id="manual-topic" name="topic" required maxlength="100">
+      <label for="manual-creator">Creator name</label>
+      <input id="manual-creator" name="creator" required maxlength="150">
+      <label for="manual-profile">Creator profile link</label>
+      <input id="manual-profile" name="profile" type="url" required maxlength="1500">
+      <label for="manual-title-input">Post title <span class="muted">optional</span></label>
+      <input id="manual-title-input" name="title" maxlength="350">
+      <label for="manual-email">Public business email <span class="muted">optional</span></label>
+      <input id="manual-email" name="email" type="email" maxlength="254">
+      <label for="manual-audience">Subscriber or follower count <span class="muted">optional</span></label>
+      <input id="manual-audience" name="audience" type="number" min="0" step="1" max="9007199254740991">
+      <label for="manual-dm">TikTok Message link <span class="muted">optional</span></label>
+      <input id="manual-dm" name="dm" type="url" maxlength="1500" placeholder="https://www.tiktok.com/messages?lang=en&u=…">
+      <p id="manual-error" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">Save post</button>
+    </form>
+  </dialog>
+
+  <dialog id="move-profile-dialog" aria-labelledby="move-profile-title">
+    <header class="dialog-title"><h2 id="move-profile-title">Move imported profile</h2><button type="button" data-close>Close</button></header>
+    <p id="move-profile-name"></p>
+    <form id="move-profile-form" class="fields">
+      <label for="move-profile-campaign">Destination campaign</label>
+      <select id="move-profile-campaign" required></select>
+      <p class="muted">Existing sent marks stay with the original campaign.</p>
+      <p id="move-profile-error" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">Move profile</button>
+    </form>
+  </dialog>
+
+  <dialog id="profile-import-dialog" aria-labelledby="profile-import-title">
+    <header class="dialog-title"><h2 id="profile-import-title">Import profile links</h2><button type="button" data-close>Close</button></header>
+    <form id="profile-import-form" class="fields">
+      <label for="profile-import-links">YouTube, Instagram, and TikTok profile links</label>
+      <p id="profile-import-help" class="muted">Paste up to 50 links, one per line. Use a YouTube channel link or a TikTok @handle profile link. TikTok profiles are available for manual outreach. Already saved or contacted profiles are skipped.</p>
+      <textarea id="profile-import-links" rows="8" maxlength="8000" required
+        aria-describedby="profile-import-help" placeholder="https://www.youtube.com/@handle&#10;https://www.tiktok.com/@handle"></textarea>
+      <label for="profile-import-topic">Content topic <span class="muted">optional</span></label>
+      <input id="profile-import-topic" type="text" maxlength="100" placeholder="e.g. Love and Deepspace" aria-describedby="profile-import-topic-help">
+      <p id="profile-import-topic-help" class="muted">Applies to all new profiles in this import and fills in the game in their drafts.</p>
+      <p id="profile-import-error" class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">Import profiles</button>
+    </form>
+  </dialog>
+</body>
+</html>

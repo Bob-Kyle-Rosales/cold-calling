@@ -1,0 +1,7 @@
+.env
+.env.*
+.data
+.git
+__pycache__
+tests
+growth-hq-discord-notes.md
